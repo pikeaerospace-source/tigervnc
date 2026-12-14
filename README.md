@@ -1,6 +1,8 @@
 # TigerVNC (Pike Aerospace fork)
 
 [![Build](https://github.com/pikeaerospace-source/tigervnc/actions/workflows/build.yml/badge.svg)](https://github.com/pikeaerospace-source/tigervnc/actions/workflows/build.yml)
+[![macOS](https://github.com/pikeaerospace-source/tigervnc/actions/workflows/macos.yml/badge.svg)](https://github.com/pikeaerospace-source/tigervnc/actions/workflows/macos.yml)
+[![Release](https://img.shields.io/github/v/release/pikeaerospace-source/tigervnc)](https://github.com/pikeaerospace-source/tigervnc/releases/latest)
 [![WinVNC installer](https://github.com/pikeaerospace-source/tigervnc/actions/workflows/winvnc.yml/badge.svg)](https://github.com/pikeaerospace-source/tigervnc/actions/workflows/winvnc.yml)
 [![Licence: GPL v2+](https://img.shields.io/badge/licence-GPL%20v2%2B-blue.svg)](LICENCE.TXT)
 
@@ -12,6 +14,7 @@ viewer can split it automatically.
 - [What's different in this fork](#whats-different-in-this-fork)
 - [Usage](#usage)
 - [Windows server (WinVNC)](#windows-server-winvnc)
+- [Releases](#releases)
 - [Building](#building)
 - [About TigerVNC](#about-tigervnc)
 - [Programs](#programs)
@@ -90,12 +93,16 @@ The modifier keys can be changed with `-ShortcutModifiers`. See
 
 ### Download
 
-1. Open the [WinVNC installer workflow](https://github.com/pikeaerospace-source/tigervnc/actions/workflows/winvnc.yml)
-   and pick the latest successful run (you need to be signed in to GitHub).
-2. Under **Artifacts**, download either:
-   - **WinVNC installer**: installs the server as a Windows service.
-   - **WinVNC portable**: the same files in a folder; run `winvnc4.exe`
-     directly.
+From the [latest release](https://github.com/pikeaerospace-source/tigervnc/releases/latest),
+download either:
+
+- `tigervnc64-winvnc-<version>.exe`: installs the server as a Windows service.
+- `tigervnc-winvnc-<version>-portable.zip`: the same files in a folder; run
+  `winvnc4.exe` directly.
+
+Builds of every change are also available from the
+[WinVNC installer workflow](https://github.com/pikeaerospace-source/tigervnc/actions/workflows/winvnc.yml)
+runs, under **Artifacts** (you need to be signed in to GitHub).
 
 ### Setup
 
@@ -120,6 +127,18 @@ The modifier keys can be changed with `-ShortcutModifiers`. See
 
 Upstream considers WinVNC unmaintained. It may not work with Fast User
 Switching or while a Remote Desktop session is active.
+
+## Releases
+
+Pushing a tag such as `v2.0.0` runs the
+[Release workflow](.github/workflows/release.yml), which builds the Windows
+server and the Ubuntu 22.04 and 24.04 packages and publishes them as a GitHub
+release. The tag must match the version set in `CMakeLists.txt`:
+
+```sh
+git tag -a v2.0.0 -m "TigerVNC 2.0.0"
+git push fork v2.0.0
+```
 
 ## Building
 

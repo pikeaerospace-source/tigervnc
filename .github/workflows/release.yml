@@ -1,0 +1,109 @@
+name: Release
+
+# Publishes a GitHub release when a version tag is pushed, e.g.:
+#
+#   git tag -a v2.0.0 -m "TigerVNC 2.0.0"
+#   git push fork v2.0.0
+#
+# The tag must match the version in CMakeLists.txt.
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  check-version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - name: Compare tag and version
+        run: |
+          VERSION=$(sed -n 's/^set(VERSION \(.*\))$/\1/p' CMakeLists.txt)
+          if [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $VERSION in CMakeLists.txt"
+            exit 1
+          fi
+
+  winvnc:
+    needs: check-version
+    uses: ./.github/workflows/winvnc.yml
+
+  packages:
+    needs: check-version
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        target:
+          - jammy
+          - noble
+    runs-on: ubuntu-latest
+    env:
+      DOCKER: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build image
+        run: docker build -t tigervnc/$DOCKER .github/containers/$DOCKER
+      - name: Build packages
+        run: .github/containers/$DOCKER/build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Packages (${{ matrix.target }})
+          path: .github/containers/${{ matrix.target }}/result/*.deb
+
+  release:
+    needs: [winvnc, packages]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          path: artifacts
+      - name: Collect release files
+        run: |
+          mkdir dist
+          cp artifacts/"WinVNC installer"/*.exe dist/
+          (cd artifacts/"WinVNC portable" && \
+            zip -r ../../dist/tigervnc-winvnc-${GITHUB_REF_NAME#v}-portable.zip .)
+          # Ubuntu releases use the same package names, so tell them apart
+          for target in jammy noble; do
+            for deb in artifacts/"Packages ($target)"/*.deb; do
+              cp "$deb" "dist/${target}_$(basename "$deb")"
+            done
+          done
+          ls -l dist
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<EOF
+          ## Downloads
+
+          | File | What it is |
+          | --- | --- |
+          | \`tigervnc64-winvnc-*.exe\` | Windows server installer, all libraries included |
+          | \`tigervnc-winvnc-*-portable.zip\` | The same Windows server, runs without installing |
+          | \`jammy_*.deb\` | Packages for Ubuntu 22.04 and Linux Mint 21 |
+          | \`noble_*.deb\` | Packages for Ubuntu 24.04 and Linux Mint 22 |
+
+          For the viewer on Ubuntu or Mint, install \`xtigervncviewer\` and \`tigervnccommon\`:
+
+          \`\`\`sh
+          sudo apt install ./jammy_xtigervncviewer_*.deb ./jammy_tigervnccommon_*.deb
+          \`\`\`
+
+          See the [README](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_REF_NAME}/README.md)
+          for usage and setup.
+
+          EOF
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "TigerVNC ${GITHUB_REF_NAME#v}" \
+            --notes-file notes.md \
+            --generate-notes \
+            --verify-tag

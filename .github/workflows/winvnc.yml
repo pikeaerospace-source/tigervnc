@@ -5,7 +5,12 @@ name: WinVNC installer
 
 on:
   workflow_dispatch:
+  # Used by the release workflow
+  workflow_call:
   push:
+    # Tags are built by the release workflow instead
+    branches:
+      - '**'
     paths:
       - 'common/**'
       - 'win/**'

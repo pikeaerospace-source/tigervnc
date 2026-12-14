@@ -218,63 +218,6 @@ jobs:
           path: '*.xml'
           reporter: java-junit
 
-  build-macos:
-    runs-on: macos-latest
-    timeout-minutes: 20
-    env:
-      VERBOSE: 1
-    steps:
-      - uses: actions/checkout@v6
-      - name: Install dependencies
-        run: |
-          brew install \
-            fltk@1.3 pixman ffmpeg \
-            gnutls nettle gmp \
-            googletest
-          brew link fltk@1.3
-      - name: Configure
-        run: |
-          cmake \
-            -DCMAKE_BUILD_TYPE=Debug \
-            -DENABLE_NLS=ON \
-            -DENABLE_H264=ON \
-            -DENABLE_GNUTLS=ON \
-            -DENABLE_NETTLE=ON \
-            -DBUILD_VIEWER=ON \
-            -S . -B build
-      - name: Build
-        working-directory: build
-        run: make
-      - name: Install
-        working-directory: build
-        run: make dmg
-      - uses: actions/upload-artifact@v7
-        with:
-          name: macOS
-          path: build/release/TigerVNC-*.dmg
-      - name: Test
-        continue-on-error: true
-        working-directory: build
-        run: ctest --test-dir tests/unit/ --output-junit test-results.xml
-      - name: Upload test results
-        uses: actions/upload-artifact@v7
-        with:
-          name: test-results-macos
-          path: build/tests/unit/test-results.xml
-
-  report-macos:
-    name: Unit tests (macOS)
-    runs-on: ubuntu-latest
-    needs: build-macos
-    if: always()
-    steps:
-      - uses: dorny/test-reporter@v3
-        with:
-          artifact: test-results-macos
-          name: FIXME not used, but required
-          path: '*.xml'
-          reporter: java-junit
-
   build-java:
     runs-on: ubuntu-latest
     timeout-minutes: 5

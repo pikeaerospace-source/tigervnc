@@ -1,0 +1,101 @@
+name: WinVNC installer
+
+# Builds a self-contained TigerVNC server (WinVNC) for Windows, with all
+# required libraries bundled, as both an installer and a portable zip.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'common/**'
+      - 'win/**'
+      - 'release/**'
+      - 'po/**'
+      - 'CMakeLists.txt'
+      - 'cmake/**'
+      - '.github/workflows/winvnc.yml'
+
+jobs:
+  winvnc:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+      - name: Install dependencies
+        run: |
+          pacman --sync --noconfirm --needed \
+            make mingw-w64-ucrt-x86_64-toolchain \
+            mingw-w64-ucrt-x86_64-cmake \
+            mingw-w64-ucrt-x86_64-ntldd
+          pacman --sync --noconfirm --needed \
+            mingw-w64-ucrt-x86_64-libjpeg-turbo \
+            mingw-w64-ucrt-x86_64-gnutls \
+            mingw-w64-ucrt-x86_64-pixman \
+            mingw-w64-ucrt-x86_64-nettle \
+            mingw-w64-ucrt-x86_64-gmp \
+            mingw-w64-ucrt-x86_64-zlib \
+            mingw-w64-ucrt-x86_64-gettext-runtime \
+            mingw-w64-ucrt-x86_64-gettext-tools
+      - name: Configure
+        # The GCC runtime must be static, as wm_hooks.dll gets loaded in
+        # to other processes where our bundled libraries can't be found
+        run: |
+          cmake \
+            -G "MSYS Makefiles" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_STATIC_GCC=ON \
+            -DBUILD_VIEWER=OFF \
+            -DENABLE_NLS=ON \
+            -DENABLE_H264=OFF \
+            -DENABLE_GNUTLS=ON \
+            -DENABLE_NETTLE=ON \
+            -S . -B build
+      - name: Build
+        working-directory: build
+        run: make
+      - name: Bundle libraries
+        working-directory: build
+        run: |
+          mkdir -p bundled-dlls
+          for f in win/winvnc/winvnc4.exe win/vncconfig/vncconfig.exe \
+                   win/wm_hooks/wm_hooks.dll; do
+            ntldd -R "$f"
+          done | tr -d '\r' | grep -i '\\ucrt64\\bin\\' | \
+            sed -E 's/^.*=> (.*) \(0x[0-9a-fA-F]+\)$/\1/' | sort -u | \
+            while read -r dll; do
+              cp -v "$(cygpath -u "$dll")" bundled-dlls/
+            done
+          echo "== Bundled libraries =="
+          ls -l bundled-dlls
+          echo "== wm_hooks.dll dependencies (should all be system libraries) =="
+          ntldd win/wm_hooks/wm_hooks.dll
+          if ntldd win/wm_hooks/wm_hooks.dll | grep -qi '\\ucrt64\\bin\\'; then
+            echo "::warning::wm_hooks.dll depends on non-system libraries"
+          fi
+      - name: Installer
+        working-directory: build
+        env:
+          MSYS2_PATH_TYPE: inherit
+        run: make winvnc_installer
+      - name: Portable folder
+        working-directory: build
+        run: |
+          mkdir -p portable
+          cp win/winvnc/winvnc4.exe win/vncconfig/vncconfig.exe \
+             win/wm_hooks/wm_hooks.dll bundled-dlls/*.dll portable/
+          cp ../README.rst ../LICENCE.TXT portable/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: WinVNC installer
+          path: build/release/tigervnc*-winvnc-*.exe
+      - uses: actions/upload-artifact@v7
+        with:
+          name: WinVNC portable
+          path: build/portable

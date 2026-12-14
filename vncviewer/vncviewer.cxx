@@ -93,7 +93,7 @@ static const char *about_text()
   snprintf(buffer, sizeof(buffer),
            _("TigerVNC v%s\n"
              "Built on: %s\n"
-             "Copyright (C) 1999-%d TigerVNC team and many others (see README.rst)\n"
+             "Copyright (C) 1999-%d TigerVNC team and many others (see README.md)\n"
              "See https://www.tigervnc.org for information on TigerVNC."),
            PACKAGE_VERSION, BUILD_TIMESTAMP, 2026);
 

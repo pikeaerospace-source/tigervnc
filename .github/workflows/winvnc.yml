@@ -92,7 +92,7 @@ jobs:
           mkdir -p portable
           cp win/winvnc/winvnc4.exe win/vncconfig/vncconfig.exe \
              win/wm_hooks/wm_hooks.dll bundled-dlls/*.dll portable/
-          cp ../README.rst ../LICENCE.TXT portable/
+          cp ../README.md ../LICENCE.TXT portable/
       - uses: actions/upload-artifact@v7
         with:
           name: WinVNC installer

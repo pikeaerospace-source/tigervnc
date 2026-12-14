@@ -50,7 +50,7 @@ for lang in `cat "$SRCDIR/po/LINGUAS"`; do
 done
 
 install -m 644 $SRCDIR/LICENCE.TXT $TMPDIR/dmg/
-install -m 644 $SRCDIR/README.rst $TMPDIR/dmg/
+install -m 644 $SRCDIR/README.md $TMPDIR/dmg/
 
 hdiutil create -fs HFS+ -volname $PACKAGE_NAME-$VERSION \
 	-srcfolder "$TMPDIR/dmg" \

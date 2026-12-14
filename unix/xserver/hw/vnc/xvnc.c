@@ -75,7 +75,7 @@ from the X Consortium.
 #include "version-config.h"
 
 #define XVNCVERSION "TigerVNC 1.16.80"
-#define XVNCCOPYRIGHT ("Copyright (C) 1999-2026 TigerVNC team and many others (see README.rst)\n" \
+#define XVNCCOPYRIGHT ("Copyright (C) 1999-2026 TigerVNC team and many others (see README.md)\n" \
                        "See https://www.tigervnc.org for information on TigerVNC.\n")
 
 #define VNC_DEFAULT_WIDTH  1024

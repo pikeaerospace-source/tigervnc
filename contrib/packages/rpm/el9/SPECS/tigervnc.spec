@@ -208,7 +208,7 @@ fi
 
 
 %files
-%doc %{_docdir}/%{name}/README.rst
+%doc %{_docdir}/%{name}/README.md
 %{_bindir}/vncviewer
 %{_datadir}/applications/*
 %{_datadir}/metainfo/*

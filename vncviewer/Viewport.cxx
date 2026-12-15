@@ -26,6 +26,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <algorithm>
+#include <random>
 #include <stdexcept>
 
 #include <core/LogWriter.h>
@@ -149,6 +151,10 @@ Viewport::Viewport(int w, int h, CConn* cc_)
 
   // Make sure we have an initial blank cursor set
   setCursor();
+
+  // Checks once a second if the session needs to be kept awake
+  lastUserInput = std::chrono::steady_clock::now();
+  Fl::add_timeout(1.0, handleKeepAwakeTimeout, this);
 }
 
 
@@ -157,6 +163,8 @@ Viewport::~Viewport()
   // Unregister all timeouts in case they get a change tro trigger
   // again later when this object is already gone.
   Fl::remove_timeout(handlePointerTimeout, this);
+  Fl::remove_timeout(handleKeepAwakeTimeout, this);
+  Fl::remove_timeout(handleKeepAwakeReturn, this);
 
   Fl::remove_system_handler(handleSystemEvent);
 
@@ -656,6 +664,8 @@ void Viewport::sendPointerEvent(const core::Point& pos,
   if (viewOnly)
       return;
 
+  noteUserInput();
+
   if ((pointerEventInterval == 0) || (buttonMask != lastButtonMask)) {
     try {
       cc->sendPointerEvent(pos, buttonMask);
@@ -845,6 +855,91 @@ void Viewport::handleFocusOut()
 }
 
 
+void Viewport::noteUserInput()
+{
+  lastUserInput = std::chrono::steady_clock::now();
+}
+
+
+void Viewport::handleKeepAwakeTimeout(void *data)
+{
+  static std::mt19937 rng(std::random_device{}());
+
+  Viewport *self = (Viewport *)data;
+  std::chrono::steady_clock::time_point now;
+  std::chrono::milliseconds idleTime;
+  core::Point pos;
+  int dx, dy;
+
+  assert(self);
+
+  Fl::repeat_timeout(1.0, handleKeepAwakeTimeout, self);
+
+  if (!keepAwake || viewOnly)
+    return;
+
+  now = std::chrono::steady_clock::now();
+  idleTime = std::chrono::seconds(keepAwakeIdleTime);
+
+  if ((now - self->lastUserInput) < idleTime)
+    return;
+  if (now < self->nextKeepAwake)
+    return;
+
+  // A few pixels in a random direction, and then back again shortly
+  // after so the pointer doesn't wander off over time
+  std::uniform_int_distribution<int> offset(-4, 4);
+  do {
+    dx = offset(rng);
+    dy = offset(rng);
+  } while ((dx == 0) && (dy == 0));
+
+  pos = self->lastPointerPos.translate({dx, dy});
+  pos.x = std::max(0, std::min(pos.x, self->cc->server.width() - 1));
+  pos.y = std::max(0, std::min(pos.y, self->cc->server.height() - 1));
+
+  vlog.debug("Idle for %d s, moving the mouse to keep the session awake",
+             (int)std::chrono::duration_cast<std::chrono::seconds>(
+               now - self->lastUserInput).count());
+
+  self->sendKeepAwakePointerEvent(pos);
+
+  std::uniform_real_distribution<double> returnDelay(0.1, 0.5);
+  Fl::remove_timeout(handleKeepAwakeReturn, self);
+  Fl::add_timeout(returnDelay(rng), handleKeepAwakeReturn, self);
+
+  // Repeat at random intervals, always well within the idle time
+  std::uniform_int_distribution<long> interval(idleTime.count() / 2,
+                                               idleTime.count());
+  self->nextKeepAwake = now + std::chrono::milliseconds(interval(rng));
+}
+
+
+void Viewport::handleKeepAwakeReturn(void *data)
+{
+  Viewport *self = (Viewport *)data;
+
+  assert(self);
+
+  if (viewOnly)
+    return;
+
+  self->sendKeepAwakePointerEvent(self->lastPointerPos);
+}
+
+
+void Viewport::sendKeepAwakePointerEvent(const core::Point& pos)
+{
+  // Bypasses sendPointerEvent() as this isn't input from the user
+  try {
+    cc->sendPointerEvent(pos, lastButtonMask);
+  } catch (std::exception& e) {
+    vlog.error("%s", e.what());
+    abort_connection_unexpected(cc->getServerName(), e);
+  }
+}
+
+
 void Viewport::handlePointerTimeout(void *data)
 {
   Viewport *self = (Viewport *)data;
@@ -1019,6 +1114,8 @@ void Viewport::sendKeyPress(int systemKeyCode,
   if (viewOnly)
     return;
 
+  noteUserInput();
+
   try {
     cc->sendKeyPress(systemKeyCode, keyCode, keySym);
   } catch (std::exception& e) {
@@ -1084,6 +1181,8 @@ void Viewport::sendKeyRelease(int systemKeyCode)
 {
   if (viewOnly)
     return;
+
+  noteUserInput();
 
   try {
     cc->sendKeyRelease(systemKeyCode);

@@ -64,6 +64,9 @@ extern core::StringParameter desktopSize;
 extern core::StringParameter geometry;
 extern core::EnumParameter scaling;
 extern core::BoolParameter windowPerScreen;
+
+extern core::BoolParameter keepAwake;
+extern core::IntParameter keepAwakeIdleTime;
 extern core::BoolParameter remoteResize;
 
 extern core::BoolParameter listenMode;

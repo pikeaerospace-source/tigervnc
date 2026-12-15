@@ -326,6 +326,21 @@ independently, and \fB-Scaling\fP applies to each of them. Note that
 separate windows.
 .
 .TP
+.B \-KeepAwake
+Keep the remote session from being locked or logged out for being idle.
+When there has been no mouse or keyboard input for
+\fB-KeepAwakeIdleTime\fP seconds, the viewer moves the remote mouse
+pointer a few pixels in a random direction and back again, and then
+repeats this at random intervals until there is input again. Nothing
+is sent when \fB-ViewOnly\fP is in effect.
+.
+.TP
+.B \-KeepAwakeIdleTime \fIseconds\fP
+How long there must be no mouse or keyboard input before
+\fB-KeepAwake\fP starts moving the mouse. Set it below the remote
+session's own idle timeout. The default is 60.
+.
+.TP
 .B \-SecurityTypes \fIsec-types\fP
 Specify which security schemes to attempt to use when authenticating with
 the server.  Valid values are a comma separated list of \fBNone\fP,

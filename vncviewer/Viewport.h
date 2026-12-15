@@ -20,6 +20,7 @@
 #ifndef __VIEWPORT_H__
 #define __VIEWPORT_H__
 
+#include <chrono>
 #include <set>
 
 #include <core/Rect.h>
@@ -124,6 +125,12 @@ private:
 
   static void handlePointerTimeout(void *data);
 
+  // Keeps the remote session from going idle, see KeepAwake
+  void noteUserInput();
+  static void handleKeepAwakeTimeout(void *data);
+  static void handleKeepAwakeReturn(void *data);
+  void sendKeepAwakePointerEvent(const core::Point& pos);
+
   void resetKeyboard();
 
   void handleKeyPress(int systemKeyCode,
@@ -152,6 +159,9 @@ private:
 
   core::Point lastPointerPos;
   uint16_t lastButtonMask;
+
+  std::chrono::steady_clock::time_point lastUserInput;
+  std::chrono::steady_clock::time_point nextKeepAwake;
 
   Keyboard* keyboard;
   ShortcutHandler shortcutHandler;

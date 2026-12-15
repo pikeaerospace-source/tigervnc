@@ -201,6 +201,18 @@ core::BoolParameter
                   false);
 
 core::BoolParameter
+  keepAwake("KeepAwake",
+            _("Make small mouse movements in the remote session when "
+              "there has been no mouse or keyboard input for a while, so "
+              "that it isn't locked or logged out for being idle"),
+            false);
+core::IntParameter
+  keepAwakeIdleTime("KeepAwakeIdleTime",
+                    _("Seconds without mouse or keyboard input before "
+                      "KeepAwake starts moving the mouse"),
+                    60, 5, 86400);
+
+core::BoolParameter
   remoteResize("RemoteResize",
                _("Dynamically resize the remote desktop size as the "
                  "size of the local client window changes"),
@@ -312,6 +324,8 @@ static core::Parameter* parameterArray[] = {
   &emulateMiddleButton,
   &alwaysCursor,
   &cursorType,
+  &keepAwake,
+  &keepAwakeIdleTime,
   &acceptClipboard,
   &sendClipboard,
 #if !defined(WIN32) && !defined(__APPLE__)

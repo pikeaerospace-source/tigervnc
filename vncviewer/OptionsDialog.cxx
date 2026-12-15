@@ -371,6 +371,9 @@ void OptionsDialog::loadOptions(void)
   /* Misc. */
   sharedCheckbox->value(shared);
   reconnectCheckbox->value(reconnectOnError);
+  keepAwakeCheckbox->value(keepAwake);
+  keepAwakeInput->value(core::format("%d", (int)keepAwakeIdleTime).c_str());
+  handleKeepAwake(keepAwakeCheckbox, this);
 #ifdef HAVE_AUDIO
   audioCheckbox->value(playAudio);
 #endif
@@ -538,6 +541,8 @@ void OptionsDialog::storeOptions(void)
   /* Misc. */
   shared.setParam(sharedCheckbox->value());
   reconnectOnError.setParam(reconnectCheckbox->value());
+  keepAwake.setParam(keepAwakeCheckbox->value());
+  keepAwakeIdleTime.setParam(keepAwakeInput->value());
 #ifdef HAVE_AUDIO
   playAudio.setParam(audioCheckbox->value());
 #endif
@@ -1326,6 +1331,41 @@ void OptionsDialog::createMiscPage(int tx, int ty, int tw, int th)
   ty += CHECK_HEIGHT + TIGHT_MARGIN;
 #endif
 
+  ty += INNER_MARGIN;
+
+  /* Keep awake */
+  int orig_tx = tx;
+
+  keepAwakeCheckbox = new Fl_Check_Button(LBLRIGHT_B(tx, ty,
+                                                     CHECK_MIN_WIDTH,
+                                                     CHECK_HEIGHT,
+                                                     _("Keep remote session awake")));
+  keepAwakeCheckbox->labelfont(FL_BOLD);
+  keepAwakeCheckbox->callback(handleKeepAwake, this);
+  ty += CHECK_HEIGHT;
+  keepAwakeGroup = new Fl_Group(tx, ty, tw - OUTER_MARGIN * 2, 0);
+  keepAwakeGroup->box(FL_FLAT_BOX);
+
+  {
+    tx += INDENT;
+    ty += TIGHT_MARGIN;
+
+    keepAwakeInput = new Fl_Int_Input(tx, ty, 60, INPUT_HEIGHT,
+                                      _("seconds without input before "
+                                        "moving the mouse"));
+    keepAwakeInput->align(FL_ALIGN_RIGHT);
+    ty += INPUT_HEIGHT + INNER_MARGIN;
+  }
+
+  ty -= INNER_MARGIN;
+
+  keepAwakeGroup->end();
+  /* Needed for resize to work sanely */
+  keepAwakeGroup->resizable(nullptr);
+  keepAwakeGroup->size(keepAwakeGroup->w(), ty - keepAwakeGroup->y());
+
+  tx = orig_tx;
+
   group->end();
 }
 
@@ -1354,6 +1394,17 @@ void OptionsDialog::handleCompression(Fl_Widget* /*widget*/, void *data)
     dialog->compressionInput->activate();
   else
     dialog->compressionInput->deactivate();
+}
+
+
+void OptionsDialog::handleKeepAwake(Fl_Widget* /*widget*/, void *data)
+{
+  OptionsDialog *dialog = (OptionsDialog*)data;
+
+  if (dialog->keepAwakeCheckbox->value())
+    dialog->keepAwakeGroup->activate();
+  else
+    dialog->keepAwakeGroup->deactivate();
 }
 
 

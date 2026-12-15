@@ -62,6 +62,7 @@ protected:
 
   static void handleAutoselect(Fl_Widget *widget, void *data);
   static void handleCompression(Fl_Widget *widget, void *data);
+  static void handleKeepAwake(Fl_Widget *widget, void *data);
   static void handleAlwaysCursor(Fl_Widget *widget, void *data);
 
   static void handleX509(Fl_Widget *widget, void *data);
@@ -168,6 +169,9 @@ protected:
   /* Misc. */
   Fl_Check_Button *sharedCheckbox;
   Fl_Check_Button *reconnectCheckbox;
+  Fl_Check_Button *keepAwakeCheckbox;
+  Fl_Group *keepAwakeGroup;
+  Fl_Int_Input *keepAwakeInput;
 #ifdef HAVE_AUDIO
   Fl_Check_Button *audioCheckbox;
 #endif

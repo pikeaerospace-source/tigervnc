@@ -27,6 +27,7 @@ viewer can split it automatically.
 | --- | --- | --- |
 | Scaling | Viewer | Shrinks a remote desktop that is larger than the window (or fits it either way), keeping the aspect ratio. Smooth filtering on X11, Windows and macOS. |
 | Window per screen | Viewer | When the server reports several monitors, each one gets its own window that can be moved, resized, maximized or made full screen independently. |
+| Keep session awake | Viewer | When you haven't touched the mouse or keyboard for a set time, nudges the remote mouse a few pixels and back at random intervals, so the remote session isn't locked or logged out for being idle. |
 | Monitor layout | WinVNC | The Windows server reports every monitor's position and size, including portrait monitors and mixed resolutions, and updates it when the monitors are rearranged. |
 | Self-contained installer | CI | The `WinVNC installer` workflow builds an installer and a portable folder with every required DLL bundled. |
 
@@ -75,6 +76,27 @@ vncviewer -WindowPerScreen -Scaling=Shrink host:display
 
 In the options dialog this is **Display → Remote desktop → Show each remote
 screen in a separate window**, and it can be switched during a session.
+
+### Keeping the remote session awake
+
+```sh
+vncviewer -KeepAwake -KeepAwakeIdleTime=120 host:display
+```
+
+- After `-KeepAwakeIdleTime` seconds (default 60) with no mouse or keyboard
+  input in the viewer, the remote mouse pointer is moved a few pixels in a
+  random direction and straight back.
+- This repeats at random intervals of half to the whole idle time, until you
+  use the mouse or keyboard again.
+- Set the idle time below the remote session's own inactivity timeout.
+- Nothing is sent in view-only mode.
+
+In the options dialog this is **Miscellaneous → Keep remote session awake**,
+and it can be switched on or off during a session.
+
+> [!NOTE]
+> This works around inactivity locking on the remote computer. Make sure that
+> is allowed by whoever manages that computer.
 
 ### Keyboard shortcuts
 

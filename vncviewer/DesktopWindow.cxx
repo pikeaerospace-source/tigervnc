@@ -433,6 +433,8 @@ void DesktopWindow::setCursorPos(const core::Point& fbPos)
 {
   core::Point pos;
 
+  viewport->remoteCursorMoved(fbPos);
+
   if (!mouseGrabbed) {
     // Do nothing if we do not have the mouse captured.
     return;

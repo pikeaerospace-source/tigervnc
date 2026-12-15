@@ -665,6 +665,7 @@ void Viewport::sendPointerEvent(const core::Point& pos,
       return;
 
   noteUserInput();
+  keepAwakePos = pos;
 
   if ((pointerEventInterval == 0) || (buttonMask != lastButtonMask)) {
     try {
@@ -861,6 +862,16 @@ void Viewport::noteUserInput()
 }
 
 
+void Viewport::remoteCursorMoved(const core::Point& fbPos)
+{
+  // Someone is using the remote computer, so it isn't idle, and any
+  // movements we make later need to start from where they left the
+  // pointer. Nothing is sent back from here, so this can't feed back.
+  noteUserInput();
+  keepAwakePos = fbPos;
+}
+
+
 void Viewport::handleKeepAwakeTimeout(void *data)
 {
   static std::mt19937 rng(std::random_device{}());
@@ -894,7 +905,7 @@ void Viewport::handleKeepAwakeTimeout(void *data)
     dy = offset(rng);
   } while ((dx == 0) && (dy == 0));
 
-  pos = self->lastPointerPos.translate({dx, dy});
+  pos = self->keepAwakePos.translate({dx, dy});
   pos.x = std::max(0, std::min(pos.x, self->cc->server.width() - 1));
   pos.y = std::max(0, std::min(pos.y, self->cc->server.height() - 1));
 
@@ -924,7 +935,7 @@ void Viewport::handleKeepAwakeReturn(void *data)
   if (viewOnly)
     return;
 
-  self->sendKeepAwakePointerEvent(self->lastPointerPos);
+  self->sendKeepAwakePointerEvent(self->keepAwakePos);
 }
 
 

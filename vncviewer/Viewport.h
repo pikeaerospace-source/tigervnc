@@ -107,6 +107,10 @@ public:
 
   int handle(int event) override;
 
+  // The server says its pointer was moved by something other than us,
+  // e.g. someone using the remote computer
+  void remoteCursorMoved(const core::Point& fbPos);
+
 protected:
   void sendPointerEvent(const core::Point& pos,
                         uint16_t buttonMask) override;
@@ -162,6 +166,7 @@ private:
 
   std::chrono::steady_clock::time_point lastUserInput;
   std::chrono::steady_clock::time_point nextKeepAwake;
+  core::Point keepAwakePos;
 
   Keyboard* keyboard;
   ShortcutHandler shortcutHandler;

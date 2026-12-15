@@ -28,6 +28,7 @@ viewer can split it automatically.
 | Scaling | Viewer | Shrinks a remote desktop that is larger than the window (or fits it either way), keeping the aspect ratio. Smooth filtering on X11, Windows and macOS. |
 | Window per screen | Viewer | When the server reports several monitors, each one gets its own window that can be moved, resized, maximized or made full screen independently. |
 | Keep session awake | Viewer | When you haven't touched the mouse or keyboard for a set time, nudges the remote mouse a few pixels and back at random intervals, so the remote session isn't locked or logged out for being idle. |
+| Local pointer reporting | WinVNC | Tells viewers when someone moves the mouse at the Windows computer, without echoing back the viewers' own movements. |
 | Monitor layout | WinVNC | The Windows server reports every monitor's position and size, including portrait monitors and mixed resolutions, and updates it when the monitors are rearranged. |
 | Self-contained installer | CI | The `WinVNC installer` workflow builds an installer and a portable folder with every required DLL bundled. |
 
@@ -88,6 +89,10 @@ vncviewer -KeepAwake -KeepAwakeIdleTime=120 host:display
   random direction and straight back.
 - This repeats at random intervals of half to the whole idle time, until you
   use the mouse or keyboard again.
+- Mouse movement by someone at the remote computer also counts as activity,
+  and later nudges start from wherever they left the pointer. This needs a
+  server that reports local pointer movement, such as the WinVNC build from
+  this fork. Typing at the remote computer can't be seen by the viewer.
 - Set the idle time below the remote session's own inactivity timeout.
 - Nothing is sent in view-only mode.
 

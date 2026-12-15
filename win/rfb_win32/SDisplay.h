@@ -184,6 +184,9 @@ namespace rfb {
       QueryConnectionHandler* queryConnectionHandler;
 
       unsigned ledState;
+
+      // -=- When a client last moved the pointer (GetTickCount64())
+      ULONGLONG lastClientPointerTime;
     };
 
   }

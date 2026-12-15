@@ -79,11 +79,16 @@ BoolParameter rfb::win32::SDisplay::disableEffects("DisableEffects",
 
 // -=- Constructor/Destructor
 
+// How long pointer movements are attributed to the last client pointer
+// event, rather than to the local user
+static const ULONGLONG ClientPointerGraceMs = 1000;
+
 SDisplay::SDisplay()
   : server(nullptr), pb(nullptr), device(nullptr),
     core(nullptr), ptr(nullptr), kbd(nullptr), clipboard(nullptr),
     inputs(nullptr), monitor(nullptr), cleanDesktop(nullptr), cursor(nullptr),
-    statusLocation(nullptr), queryConnectionHandler(nullptr), ledState(0)
+    statusLocation(nullptr), queryConnectionHandler(nullptr), ledState(0),
+    lastClientPointerTime(0)
 {
   updateEvent.h = CreateEvent(nullptr, TRUE, FALSE, nullptr);
   terminateEvent.h = CreateEvent(nullptr, TRUE, FALSE, nullptr);
@@ -327,8 +332,10 @@ void SDisplay::pointerEvent(const Point& pos, uint16_t buttonmask) {
     // - Check that the SDesktop doesn't need restarting
     if (isRestartRequired())
       restartCore();
-    if (ptr)
+    if (ptr) {
+      lastClientPointerTime = GetTickCount64();
       ptr->pointerEvent(screenPos, buttonmask);
+    }
   }
 }
 
@@ -430,7 +437,18 @@ SDisplay::processEvent(HANDLE event) {
         // Update the cursor position
         // NB: First translate from Screen coordinates to Desktop
         Point desktopPos = info.position.translate(screenRect.tl.negate());
-        server->setCursorPos(desktopPos, false);
+
+        // Tell clients about the new position only if the pointer was
+        // moved locally (or by an application), so that viewers can
+        // follow it. Never echo back movements caused by our clients,
+        // as a viewer that moves its own pointer to match would send
+        // a new pointer event, which we would echo again, and so on.
+        // Injected events are handled asynchronously, so anything
+        // shortly after a client pointer event is assumed to be its
+        // doing.
+        bool localMove = (GetTickCount64() - lastClientPointerTime) >
+                         ClientPointerGraceMs;
+        server->setCursorPos(desktopPos, localMove);
 
         old_cursor = info;
       }

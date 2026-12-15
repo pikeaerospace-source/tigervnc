@@ -331,8 +331,11 @@ Keep the remote session from being locked or logged out for being idle.
 When there has been no mouse or keyboard input for
 \fB-KeepAwakeIdleTime\fP seconds, the viewer moves the remote mouse
 pointer a few pixels in a random direction and back again, and then
-repeats this at random intervals until there is input again. Nothing
-is sent when \fB-ViewOnly\fP is in effect.
+repeats this at random intervals until there is input again. If the
+server reports that its pointer was moved locally, e.g. by someone using
+the remote computer, that also counts as input, and later movements
+start from where the pointer was left. Nothing is sent when
+\fB-ViewOnly\fP is in effect.
 .
 .TP
 .B \-KeepAwakeIdleTime \fIseconds\fP

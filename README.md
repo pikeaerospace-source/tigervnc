@@ -152,14 +152,14 @@ Switching or while a Remote Desktop session is active.
 
 ## Releases
 
-Pushing a tag such as `v2.0.0` runs the
+Pushing a tag such as `v2.1.0` runs the
 [Release workflow](.github/workflows/release.yml), which builds the Windows
 server and the Ubuntu 22.04 and 24.04 packages and publishes them as a GitHub
 release. The tag must match the version set in `CMakeLists.txt`:
 
 ```sh
-git tag -a v2.0.0 -m "TigerVNC 2.0.0"
-git push fork v2.0.0
+git tag -a v2.1.0 -m "TigerVNC 2.1.0"
+git push fork v2.1.0
 ```
 
 ## Building
